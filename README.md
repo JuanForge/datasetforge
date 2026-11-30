@@ -95,8 +95,104 @@ I strongly recommend using `--phash-local-xor` for significantly better performa
 >The optimizer has nothing to do with the one used for model training; it’s simply a different implementation for calculating the distance more efficiently.
 
 
+
+# Hardware
+Prioritize CPUs with a high core count over those with high clock frequencies.
+
+
 # Python
 ### Developed with Python 3.12.3
+
+# Helper
+## Main
+```bash
+usage: datasetforge [-h] [--allow-unsupported-kernel] [--verbose] [--max-memory MAX_MEMORY] [--threads THREADS] [--no-system-cache] {export,duplicates,benchmark,cache,video2image,sharpness} ...
+
+DatasetForge is a toolkit for optimizing and preparing image datasets for AI training.
+
+positional arguments:
+  {export,duplicates,benchmark,cache,video2image,sharpness}
+    export              Export a dataset
+    duplicates          Duplicate management
+    benchmark           Benchmarking to find a suitable configuration
+    cache               Cache management
+    video2image         Convert a video into individual image frames
+    sharpness
+
+options:
+  -h, --help            show this help message and exit
+  --allow-unsupported-kernel
+                        Allow execution on unsupported kernels.
+  --verbose
+  --max-memory MAX_MEMORY
+                        Maximum memory available to DatasetForge (e.g. 1024K, 1024M, 16G, 1T).
+  --threads THREADS     Number of worker threads used for dataset processing.
+  --no-system-cache     Use /tmp instead of the system cache (.cache) for non-persistent caching.
+```
+## duplicates
+```bash
+usage: datasetforge duplicates [-h] --input INPUT [INPUT ...] [--exclude-dir EXCLUDE_DIR [EXCLUDE_DIR ...]] [--hash {sha256,xxh3-64,xxh3-128,blake3}] [--phash-bits PHASH_BITS] [--phash-live] [--phash-min-percent PHASH_MIN_PERCENT] [--phash-max-percent PHASH_MAX_PERCENT] [--top-k TOP_K]
+                               [--no-recursive] [--allow-rm] [--rm-allowed-dirs RM_ALLOWED_DIRS [RM_ALLOWED_DIRS ...]] [--phash-low-log] [--no-trash] [--phash-optimizer {default,numpy,xor}]
+
+options:
+  -h, --help            show this help message and exit
+  --input INPUT [INPUT ...]
+                        Folders of the datasets.
+  --exclude-dir EXCLUDE_DIR [EXCLUDE_DIR ...]
+                        Exclude directories located inside --input directories. Useful for excluding subdirectories of an input directory."
+  --hash {sha256,xxh3-64,xxh3-128,blake3}
+  --phash-bits PHASH_BITS
+                        Set the pHash bit size. Higher values increase precision and reduce collisions, which is useful for large datasets.
+  --phash-live          Display all pHash matches matching --phash-max-percent instead of limiting results to top-k. Requires --phash-max-percent.
+  --phash-min-percent PHASH_MIN_PERCENT
+                        Minimum pHash difference percentage to display. Must be used together with --phash-live. Displays every file pair with a pHash difference greater than or equal to the specified percentage.
+  --phash-max-percent PHASH_MAX_PERCENT
+                        Maximum pHash difference percentage to display. Must be used together with --phash-live. Displays every file pair with a pHash difference less than or equal to the specified percentage.
+  --top-k TOP_K         Return the K results with the lowest pHash distance.
+  --no-recursive        Do not scan subdirectories recursively
+  --allow-rm            Authorizes deletion actions
+  --rm-allowed-dirs RM_ALLOWED_DIRS [RM_ALLOWED_DIRS ...]
+                        Folder(s) where recursive file deletion is allowed. Files matching the pHash difference range specified by `--phash-min-percent` and `--phash-max-percent` can be automatically deleted.
+  --phash-low-log
+  --no-trash
+  --phash-optimizer {default,numpy,xor}
+                        pHash optimization method: 'default' uses the standard Python implementation of ImageHash. 'numpy' Uses a locally patched NumPy implementation for pHash distance calculations without additional safety checks, for up to 3.5x faster. 'xor' Use XOR-based pHash
+                        distance calculation for up to 23.5x faster performance on 64-bit processors.
+```
+
+## export
+```bash
+usage: datasetforge export [-h] --input INPUT [INPUT ...] --output OUTPUT [--threads THREADS] [--no-recursive] [--rename] [--rename-sha256] [--output-format OUTPUT_FORMAT]
+
+options:
+  -h, --help            show this help message and exit
+  --input INPUT [INPUT ...]
+                        Folders.
+  --output OUTPUT       Foler ouput.
+  --threads THREADS     Num of threads.
+  --no-recursive        Do not scan subdirectories recursively
+  --rename              Rename exported files using unique filenames instead of preserving the original source filenames.
+  --rename-sha256       Rename exported files using their SHA-256 hash instead of preserving the original source filenames.
+  --output-format OUTPUT_FORMAT
+                        Specify the output format (jpg, jpeg, png...).
+```
+
+## cache - info
+```bash
+base cache : /home/main/.cache/datasetforge 
+
+f246b341695ec679fecfcd62d835ef2956df9b6f9aff49096f6af7590865dc2f
+      phash_bits : '64' | hash : 'xxh3-128'
+        files : 78932 | size : 15.0 MiB
+63b79fc8fb7c2710149c2fe88b61aa1b154db0b58c2712b433b0439dd5c3a84d
+      phash_bits : '64' | hash : 'sha256'
+        files : 34015 | size : 7.4 MiB
+
+----------------------------------------
+files : 112947 | size : 22.3 MiB
+```
+
+
 
 ---
 ---
