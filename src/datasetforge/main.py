@@ -959,7 +959,7 @@ def main() -> None:
     # == export ==
     export_parser = subparsers.add_parser(
         "export",
-        help="Exporter un dataset",
+        help="Export a dataset",
         allow_abbrev=False
     )
     export_parser.add_argument(
@@ -1005,7 +1005,7 @@ def main() -> None:
     # == duplicates ==
     duplicates_parser = subparsers.add_parser(
         "duplicates",
-        help="",
+        help="Duplicate management",
         allow_abbrev=False
     )
     duplicates_parser.add_argument(
@@ -1023,10 +1023,6 @@ def main() -> None:
         Useful for excluding subdirectories of an input directory."
         """
     )
-    #duplicates_parser.add_argument(
-    #    "--phash",
-    #    action="store_true"
-    #)
     duplicates_parser.add_argument(
         "--hash",
         choices=list(hash_algo.keys()),
@@ -1117,7 +1113,7 @@ def main() -> None:
     # == benchmark ==
     benchmark_parser = subparsers.add_parser(
         "benchmark",
-        help="",
+        help="Benchmarking to find a suitable configuration",
         allow_abbrev=False
     )
     benchmark_parser.set_defaults(
@@ -1127,7 +1123,7 @@ def main() -> None:
     
     cache_parser = subparsers.add_parser(
         "cache",
-        help="",
+        help="Cache management",
         allow_abbrev=False
     )
     
@@ -1155,7 +1151,7 @@ def main() -> None:
     # == video2image ==
     video2image_parser = subparsers.add_parser(
         "video2image",
-        help="",
+        help="Convert a video into individual image frames",
         allow_abbrev=False
     )
     video2image_parser.add_argument(
