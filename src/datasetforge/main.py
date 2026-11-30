@@ -37,6 +37,7 @@ from datasetforge.lib.multicore import Multicore
 from datasetforge.lib.phash import get as phash_value
 from datasetforge.lib.source import sourceGen, type_video
 
+_dev = False
 
 class errors:
     class invalidMemoryUnit(Exception):
@@ -179,7 +180,7 @@ def _index(input: list[str], exclude_dir: list[str] | None, output: str, recursi
             worker_kwargs={"verbose": verbose, "hash_size": hash_size, "hash_func": hash_func, "output": base},
             core=threads or os.cpu_count() or 1,
             timeout=2,
-            _dev=True
+            _dev=_dev
         ) as core:
             while total < numOffile:
                 try:
@@ -518,7 +519,7 @@ def _duplicates_command(
             func=_duplicates_command_worker,
             core=threads,
             timeout=2,
-            _dev=True,
+            _dev=_dev,
             worker_kwargs={
                 "phash_local_xor": phash_local_xor,
                 "phash_local_numpy": phash_local_numpy,
@@ -673,7 +674,7 @@ def _duplicates_command(
                         else:
                             raise RuntimeError()
                 pbar.close()
-                tqdm.write("exit")
+                # tqdm.write("exit")
             except (KeyboardInterrupt, StopIteration): pass
             pbar.close()
             stats.close()
@@ -824,7 +825,7 @@ def _video2image_commande(input: list[str], out: str, every: float | None = None
         total=len(files),
         dynamic_ncols=True
     )
-    with Multicore(func=video2image_worker, worker_kwargs={"every": every, "interval": interval}, timeout=10, _dev=True) as core:
+    with Multicore(func=video2image_worker, worker_kwargs={"every": every, "interval": interval}, timeout=10, _dev=_dev) as core:
         for source in files:
             core.put(input=source, out=os.path.join(out, source.name))
             for _ in core.get():
@@ -871,7 +872,7 @@ def _sharpness_commande(input: str, k: int, threads: int) -> None:
         mininterval=1
     )
     
-    with Multicore(func=sharpness_worker_unit, timeout=5, core=threads, _dev=True) as core:
+    with Multicore(func=sharpness_worker_unit, timeout=5, core=threads, _dev=_dev) as core:
         for i, file in enumerate(files):
             core.put(file=file, i=i)
             
