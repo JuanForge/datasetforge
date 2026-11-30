@@ -80,10 +80,6 @@ datasetforge duplicates --phash-bits 262144
 > **Note**
 > Higher values often produce higher similarity percentages because the algorithm has more information available for comparison. This does **not** mean the images themselves are more similar.
 
-## `--input` ( duplicates )
-
-Specifies one or more dataset directories. Indexes are generated automatically, making this suitable for small datasets where pre-indexing is unnecessary.
-
 # Optimizer
 | Operation | Performance |
 |---|---:|
@@ -104,7 +100,7 @@ I strongly recommend using `--phash-local-xor` for significantly better performa
 
 ---
 ---
-* Tested on a dataset of 30k images: stays under 300 MB of memory (PSS + main), using 20 workers and XOR acceleration, and completes in 20 seconds (excluding indexing).
+* Tested on a dataset of 34k images: stays under 500 MiB of memory (PSS + main), using 20 workers and XOR acceleration, and completes in 13 seconds (excluding indexing).
 ---
 
 # Windows System
