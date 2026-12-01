@@ -419,17 +419,6 @@ def _duplicates_command(
                 current_path = str(current_hash["path"])
                 current_phash = current_hash["phash"]
                 
-                # current_path, current_phash_hex = hashes_local[i]
-                # 
-                # current_phash = imagehash.hex_to_hash(current_phash_hex)
-                # 
-                # for j in range(i + 1, len(hashes_local)):
-                #     old_path, old_phash_hex = hashes_local[j]
-                # 
-                #     old_phash = imagehash.hex_to_hash(old_phash_hex)
-                # 
-                #     distance = current_phash - old_phash
-                
                 for old_hash in hashes_local[_i + 1:]:
                     # pyrefly: ignore [bad-assignment]
                     old_path: str = old_hash["path"]
@@ -437,9 +426,7 @@ def _duplicates_command(
                     # pyrefly: ignore [bad-assignment]
                     old_phash: ImageHash = old_hash["phash"]
                     
-                    # distance = (current_phash ^ old_phash).bit_count()
                     if phash_local_numpy:
-                        # assert current_phash.hash.shape == old_phash.hash.shape
                         # pyrefly: ignore [missing-attribute]
                         distance = numpy.count_nonzero(current_phash.hash != old_phash.hash)
                     elif phash_local_xor:
