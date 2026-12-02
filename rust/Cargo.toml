@@ -1,12 +1,12 @@
 [package]
-name = "rust"
+name = "datasetforge-hamming"
 version = "0.1.0"
 edition = "2024"
 
 [dependencies]
 
 [lib]
-name = "datasetforge.hamming"
+name = "datasetforge_hamming"
 crate-type = ["cdylib"]
 
 [profile.release]

@@ -1,4 +1,5 @@
 import argparse
+import ctypes
 import hashlib
 import heapq
 import itertools
@@ -23,7 +24,6 @@ import numpy
 import orjson
 import psutil
 from imagehash import ImageHash
-from pympler import asizeof
 from send2trash import send2trash
 from tqdm import tqdm
 
@@ -83,6 +83,18 @@ def parse_size(value: str) -> int:
         return int(float(value))
     else:
         raise errors.invalidMemoryUnit()
+
+def loadLib():
+    lib = ctypes.CDLL("./libdatasetforge_hamming.so")
+    
+    lib.compare.argtypes = [
+        ctypes.POINTER(ctypes.c_uint8),
+        ctypes.POINTER(ctypes.c_uint8),
+        ctypes.c_size_t
+    ]
+    
+    lib.compare.restype = ctypes.c_uint32
+    return lib.compare
 
 def benchmark_command(args: argparse.Namespace) -> None:
     benchmark()
@@ -288,7 +300,7 @@ def _duplicates_command(
     top_k: int | None,
     hash_value: str,
     no_system_cache: bool,
-    phash_optimizer: Literal["default", "numpy", "xor"],
+    phash_optimizer: Literal["default", "numpy", "xor", "xor-rust"],
     verbose: bool,
     phash_live: bool,
     phash_low_log: bool,
@@ -313,7 +325,13 @@ def _duplicates_command(
                 _rm_allowed_dirs.append(Path(_))
         rm_allowed_dirs = _rm_allowed_dirs
     
-    phash_local_xor = phash_local_numpy = None
+    phash_local_xor = (
+        phash_local_numpy
+    ) = (
+        phash_local_xor_rust
+    ) = (
+        phash_func_xor_rust
+    ) = None
     
     if phash_optimizer == "default":
         pass
@@ -321,6 +339,9 @@ def _duplicates_command(
         phash_local_numpy = True
     elif phash_optimizer == "xor":
         phash_local_xor = True
+    elif phash_optimizer == "xor-rust":
+        phash_local_xor_rust = True
+        phash_func_xor_rust = loadLib()
     else:
         raise RuntimeError("invalid value for the optimizer")
     
@@ -366,15 +387,29 @@ def _duplicates_command(
         with open(os.path.join(_input, "META.json"), "r", encoding="utf-8") as meta:
             META["phash_bits"] = json.loads(meta.read())["phash"]["bits"]
         
-        hashes: list[dict[str, str | ImageHash | int]] = []
+        hashes: list[
+            dict[
+                str,
+                str | ImageHash | int | ctypes._Pointer[ctypes.c_ubyte]
+            ]
+        ] = []
         
         _start_time = time.monotonic()
         print("loading cache file...", end='', flush=True)
+        
         for entry in liste:
             with open(entry, "rb") as f:
                 entry = orjson.loads(f.read())
+            
             if phash_local_xor:
                 _phash = int(entry["phash"], 16)
+            
+            elif phash_local_xor_rust:
+                _phash = numpy.packbits(
+                    imagehash.hex_to_hash(entry["phash"]).hash.flatten(),
+                    bitorder="big"
+                ).ctypes.data_as(ctypes.POINTER(ctypes.c_uint8))
+            
             else:
                 _phash = imagehash.hex_to_hash(entry["phash"])
             
@@ -413,11 +448,13 @@ def _duplicates_command(
             top_comparisons = []
             counter = itertools.count()
             
+            phash_size = phash_bits // 8
+            
             for _i in i:
                 current_hash = hashes_local[_i]
                 
                 current_path = str(current_hash["path"])
-                current_phash = int(current_hash["phash"])
+                current_phash = current_hash["phash"]
                 
                 for old_hash in hashes_local[_i + 1:]:
                     # pyrefly: ignore [bad-assignment]
@@ -429,9 +466,15 @@ def _duplicates_command(
                     if phash_local_numpy:
                         # pyrefly: ignore [missing-attribute]
                         distance = numpy.count_nonzero(current_phash.hash != old_phash.hash)
+                    
                     elif phash_local_xor:
                         # pyrefly: ignore [unsupported-operation]
                         distance = (current_phash ^ old_phash).bit_count()
+                    
+                    elif phash_local_xor_rust:
+                        # pyrefly: ignore[not-callable]
+                        distance = phash_func_xor_rust(current_phash, old_phash, phash_size)
+                    
                     else:
                         # pyrefly: ignore [unsupported-operation]
                         distance = current_phash - old_phash
@@ -668,7 +711,7 @@ def _duplicates_command(
             for _ in worker_bars:
                 _.close()
             
-            # pyrefly: ignore [implicit-any-lambda]
+            
             final.sort(key=lambda x: x[2]["distance"], reverse=True)
             
             cat: dict[int, int]  = {}
@@ -766,7 +809,6 @@ def video2image_seek(
     source: av.container.input.InputContainer,
     stream: av.video.stream.VideoStream
 ) -> None:
-    # pyrefly: ignore [unsupported-operation]
     source.seek(int(target / stream.time_base), backward=True, stream=stream)
     for _ in source.decode(video=0):
         if _.time >= target:
@@ -1085,7 +1127,7 @@ def main() -> None:
     )
     duplicates_parser.add_argument(
         "--phash-optimizer",
-        choices=("default", "numpy", "xor"),
+        choices=("default", "numpy", "xor", "xor-rust"),
         default="xor",
         help=(
             "pHash optimization method: "
