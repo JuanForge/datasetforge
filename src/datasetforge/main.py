@@ -417,7 +417,7 @@ def _duplicates_command(
                 current_hash = hashes_local[_i]
                 
                 current_path = str(current_hash["path"])
-                current_phash = current_hash["phash"]
+                current_phash = int(current_hash["phash"])
                 
                 for old_hash in hashes_local[_i + 1:]:
                     # pyrefly: ignore [bad-assignment]
