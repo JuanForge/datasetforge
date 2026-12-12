@@ -100,26 +100,18 @@ def benchmark_command(args: argparse.Namespace) -> None:
     benchmark()
 
 
-
 def export_command(args: argparse.Namespace) -> None:
-    # args.input: list[str]
-    # args.output: str
-    # args.threads: int
-    # args.verbose: bool
-    # args.no_recursive
-    # args.rename: bool
-    # args.rename_sha256: bool
-    # args.output_format: str | None
-    
-    if args.rename and args.rename_sha256:
-        raise RuntimeError("Cannot use --rename together with --rename-sha256.")
-    
-    if args.rename:
+    if args.rename == "unique":
         rename = RenameMode.COUNT
-    elif args.rename_sha256:
+    
+    elif args.rename == "sha256":
         rename = RenameMode.SHA256
-    else:
+    
+    elif args.rename is None:
         rename = RenameMode.DEFAULT
+    
+    else:
+        raise RuntimeError("unknown naming method")
     
     print("="*5 + "build_dataset start" + "="*5)
     original_stdout = sys.stdout
@@ -1015,13 +1007,13 @@ def main() -> None:
     )
     export_parser.add_argument(
         "--rename",
-        action="store_true",
-        help="Rename exported files using unique filenames instead of preserving the original source filenames."
-    )
-    export_parser.add_argument(
-        "--rename-sha256",
-        action="store_true",
-        help="Rename exported files using their SHA-256 hash instead of preserving the original source filenames."
+        choices=("unique", "sha256"),
+        default=None,
+        help=(
+            "file naming method: "
+            "'unique' Rename exported files using unique filenames instead of preserving the original source filenames."
+            "'sha256' Rename exported files using their SHA-256 hash instead of preserving the original source filenames."
+        )
     )
     export_parser.add_argument(
         "--output-format",
