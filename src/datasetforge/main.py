@@ -102,6 +102,7 @@ def benchmark_command(args: argparse.Namespace) -> None:
 
 def export_command(args: argparse.Namespace) -> None:
     args_max_resolution = args.max_resolution
+    args_keep_tree = args.keep_tree
     
     if args.rename == "unique":
         rename = RenameMode.COUNT
@@ -126,7 +127,8 @@ def export_command(args: argparse.Namespace) -> None:
         format=args.output_format,
         threads=int(args.threads),
         folders=list(args.input),
-        max_resolution=args_max_resolution
+        max_resolution=args_max_resolution,
+        keep_tree=args_keep_tree
     )
     sys.stdout = original_stdout
     print("="*5 + "build_dataset end" + "="*5)
@@ -1007,6 +1009,11 @@ def main() -> None:
         "--no-recursive",
         action="store_true",
         help=_help_no_recursive
+    )
+    export_parser.add_argument(
+        "--keep-tree",
+        help="Preserve the source directory hierarchy",
+        action="store_true"
     )
     export_parser.add_argument(
         "--rename",

@@ -10,6 +10,7 @@ from multiprocessing.queues import Queue as QueueType
 from queue import Empty as queue_Empty
 from typing import Any
 
+import xxhash
 from setproctitle import setproctitle
 from tqdm import tqdm
 
@@ -104,15 +105,16 @@ class RenameMode(StrEnum):
     SHA256 = "sha256"
 
 def main(
-        out: str,
-        verbose: bool,
-        folders: list[str],
-        recursive: bool,
-        rename: RenameMode,
-        format: str|None = None,
-        threads: int = 0,
-        max_resolution: None|int = None
-    ) -> None:
+    out: str,
+    verbose: bool,
+    folders: list[str],
+    recursive: bool,
+    rename: RenameMode,
+    format: str|None = None,
+    threads: int = 0,
+    max_resolution: None|int = None,
+    keep_tree: bool = False
+) -> None:
     
     if threads == 0:
         threads = os.cpu_count() or 1
@@ -140,14 +142,27 @@ def main(
     for _ in range(threads):
         p = Process(
             target=unit,
-            args=(queue_in, queue_out, format, max_resolution)
+            args=(
+                queue_in,
+                queue_out,
+                format,
+                max_resolution
+            )
         )
         p.start()
         workers.append(p)
     
+    _ref_base_cache: list[str] = ["", ""]
+    def ref_base_get(path: str) -> str:
+        if path != _ref_base_cache[0]:
+            _ref_base_cache[0] = path
+            _ref_base_cache[1] = xxhash.xxh3_128(path.encode()).hexdigest()
+        
+        return _ref_base_cache[1]
+    
     try:
         for file in tqdm(
-            sourceGen(folders, recursive=recursive, exclude_dirs=None),
+            sourceGen(folders, recursive=recursive, exclude_dirs=None, ref_base_path=True),
             total=numOffile,
             desc="build",
             dynamic_ncols=True,
@@ -156,6 +171,24 @@ def main(
             miniters=1
         ):
             _cachedFile: bytes|bool = False
+            
+            file, ref_base = file
+            
+            if keep_tree:
+                out_last = os.path.join(
+                    out,
+                    ref_base_get(ref_base),
+                    os.path.dirname(
+                        os.path.relpath(
+                            str(file),
+                            ref_base
+                        )
+                    )
+                )
+                
+                os.makedirs(out_last, exist_ok=True)
+            else:
+                out_last = out
             
             if rename is RenameMode.COUNT:
                 outfileName: str = str(next(GenName))
@@ -176,7 +209,7 @@ def main(
             else:
                 _format = format
             
-            outfile: str = f"{os.path.join(out, outfileName)}.{_format}"
+            outfile: str = f"{os.path.join(out_last, outfileName)}.{_format}"
             
             if not os.path.isfile(f"{outfile}"):
                 if type(_cachedFile) is not bytes:

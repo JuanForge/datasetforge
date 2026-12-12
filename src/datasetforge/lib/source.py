@@ -2,6 +2,7 @@ import os
 import sys
 from collections.abc import Generator
 from pathlib import Path
+from typing import Literal, overload
 
 in_type: list[str] = [
     "*.jpg",
@@ -28,7 +29,31 @@ def _if_exclude(file: Path, exclude_dirs: list[str]) -> bool:
             return True
     return False
 
-def sourceGen(path: list[str] | str, recursive: bool, exclude_dirs: list[str] | str | None, types: list[str] | None = None) -> Generator[Path, None, None]:
+@overload
+def sourceGen(
+    path: list[str] | str,
+    recursive: bool,
+    exclude_dirs: list[str] | str | None,
+    types: list[str] | None = None,
+    ref_base_path: Literal[False] = False
+) -> Generator[Path, None, None]: ...
+
+@overload
+def sourceGen(
+    path: list[str] | str,
+    recursive: bool,
+    exclude_dirs: list[str] | str | None,
+    types: list[str] | None = None,
+    ref_base_path: Literal[True] = True
+) -> Generator[tuple[Path, str], None, None]: ...
+
+def sourceGen(
+    path: list[str] | str,
+    recursive: bool,
+    exclude_dirs: list[str] | str | None,
+    types: list[str] | None = None,
+    ref_base_path: bool = False
+) -> Generator[Path, None, None] | Generator[tuple[Path, str], None, None]:
     if type(path) is str:
         path = [path]
     
@@ -57,7 +82,10 @@ def sourceGen(path: list[str] | str, recursive: bool, exclude_dirs: list[str] | 
                 if os.path.isfile(_file):  # noqa: SIM102
                     # pyrefly: ignore [bad-argument-type]
                     if not _if_exclude(_file, exclude_dirs):
-                        yield _file
+                        if ref_base_path:
+                            yield (_file, folder)
+                        else:
+                            yield _file
 
 if __name__ == "__main__":
     import time
