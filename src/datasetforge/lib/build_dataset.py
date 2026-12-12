@@ -17,18 +17,21 @@ from datasetforge.lib import format as formatLib
 from datasetforge.lib.source import sourceGen
 
 
-# pyrefly: ignore [explicit-any]
-def unit(queue_in: QueueType[dict[str, bytes]], queue_out: QueueType[dict[str, bytes | Any]], format: str|None) -> None:
+def unit(
+    queue_in: QueueType[dict[str, bytes]],
+    queue_out: QueueType[dict[str, bytes | Any]],
+    format: str|None,
+    max_pixels: None|int
+) -> None:
     """
     pass2png_watermark = 0,
     copy = 1
     """
     entry = {}
     try:
-        def default(x: bytes, format: str) -> bytes: return x
-        
         if format is None:
-            algo = default
+            # pyrefly: ignore[implicit-any-lambda]
+            algo = lambda x, y: x
         else:
             algo = formatLib.encode
         
@@ -40,10 +43,20 @@ def unit(queue_in: QueueType[dict[str, bytes]], queue_out: QueueType[dict[str, b
             if entry is None:
                 #queue_out.cancel_join_thread()
                 return
+            
+            image = entry["bytes"]
+            
+            if max_pixels:
+                image = formatLib.resize(
+                    image,
+                    max_pixels,
+                    format=format if format else formatLib.format(image)
+                )
+            
             queue_out.put(
                 {
                     "path": entry["path"],
-                    "bytes": algo(entry["bytes"], format=str(format))
+                    "bytes": algo(image, str(format))
                 }
             )
     except Exception as e:  # noqa: BLE001
@@ -98,6 +111,7 @@ def main(
         rename: RenameMode,
         format: str|None = None,
         threads: int = 0,
+        max_resolution: None|int = None
     ) -> None:
     
     if threads == 0:
@@ -126,7 +140,7 @@ def main(
     for _ in range(threads):
         p = Process(
             target=unit,
-            args=(queue_in, queue_out, format)
+            args=(queue_in, queue_out, format, max_resolution)
         )
         p.start()
         workers.append(p)

@@ -101,6 +101,8 @@ def benchmark_command(args: argparse.Namespace) -> None:
 
 
 def export_command(args: argparse.Namespace) -> None:
+    args_max_resolution = args.max_resolution
+    
     if args.rename == "unique":
         rename = RenameMode.COUNT
     
@@ -123,7 +125,8 @@ def export_command(args: argparse.Namespace) -> None:
         rename=rename,
         format=args.output_format,
         threads=int(args.threads),
-        folders=list(args.input)
+        folders=list(args.input),
+        max_resolution=args_max_resolution
     )
     sys.stdout = original_stdout
     print("="*5 + "build_dataset end" + "="*5)
@@ -1018,6 +1021,12 @@ def main() -> None:
     export_parser.add_argument(
         "--output-format",
         help="Specify the output format (jpg, jpeg, png...)."
+    )
+    export_parser.add_argument(
+        "--max-resolution",
+        type=int,
+        default=None,
+        help="Maximum image pixel area squared. Images exceeding this limit are proportionally resized."
     )
     export_parser.set_defaults(
         func=export_command
