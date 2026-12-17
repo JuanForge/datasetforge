@@ -1,4 +1,4 @@
-# Designed for Datasets of Any Size*
+# Designed for Datasets of Any Size * (1)
 
 Its goal is to enable dataset analysis and optimization at any scale. Removing duplicate and redundant data improves the overall quality of a dataset, provides a more accurate representation of the data available for training, and reduces unexpected issues during model training.
 
@@ -196,7 +196,10 @@ files : 112947 | size : 22.3 MiB
 
 ---
 ---
-* Tested on a dataset of 34k images: stays under 500 MiB of memory (PSS + main), using 20 workers and XOR acceleration, and completes in 13 seconds (excluding indexing).
+* (1) : Tested on a dataset of 34k images: stays under 500 MiB of memory (PSS + main), using 20 workers and XOR acceleration, and completes in 13 seconds (excluding indexing *(2) ).
+* (2) : Indexing can take several dozen minutes.
+    This process generates JSON cache files containing hashes, pHashes, and other data required for subsequent processing.
+    The main bottleneck is CPU performance. A Rust-based cache processing implementation is planned to improve performance.
 ---
 
 # Windows System
