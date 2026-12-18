@@ -105,6 +105,7 @@ Prioritize CPUs with a high core count over those with high clock frequencies.
 
 # Helper
 ## Main
+
 ```bash
 usage: datasetforge [-h] [--allow-unsupported-kernel] [--verbose] [--max-memory MAX_MEMORY] [--threads THREADS] [--no-system-cache] {export,duplicates,benchmark,cache,video2image,sharpness} ...
 
@@ -129,10 +130,15 @@ options:
   --threads THREADS     Number of worker threads used for dataset processing.
   --no-system-cache     Use /tmp instead of the system cache (.cache) for non-persistent caching.
 ```
+
+
+
 ## duplicates
+
 ```bash
-usage: datasetforge duplicates [-h] --input INPUT [INPUT ...] [--exclude-dir EXCLUDE_DIR [EXCLUDE_DIR ...]] [--hash {sha256,xxh3-64,xxh3-128,blake3}] [--phash-bits PHASH_BITS] [--phash-live] [--phash-min-percent PHASH_MIN_PERCENT] [--phash-max-percent PHASH_MAX_PERCENT] [--top-k TOP_K]
-                               [--no-recursive] [--allow-rm] [--rm-allowed-dirs RM_ALLOWED_DIRS [RM_ALLOWED_DIRS ...]] [--phash-low-log] [--no-trash] [--phash-optimizer {default,numpy,xor}]
+usage: datasetforge duplicates [-h] --input INPUT [INPUT ...] [--exclude-dir EXCLUDE_DIR [EXCLUDE_DIR ...]] [--hash {sha256,xxh3-64,xxh3-128,blake3}] [--phash-bits PHASH_BITS] [--phash-live] [--phash-min-percent PHASH_MIN_PERCENT]
+                               [--phash-max-percent PHASH_MAX_PERCENT] [--top-k TOP_K] [--no-recursive] [--allow-rm] [--rm-allowed-dirs RM_ALLOWED_DIRS [RM_ALLOWED_DIRS ...]] [--phash-low-log] [--no-trash]
+                               [--phash-optimizer {default,numpy,xor,xor-rust}]
 
 options:
   -h, --help            show this help message and exit
@@ -155,14 +161,14 @@ options:
                         Folder(s) where recursive file deletion is allowed. Files matching the pHash difference range specified by `--phash-min-percent` and `--phash-max-percent` can be automatically deleted.
   --phash-low-log
   --no-trash
-  --phash-optimizer {default,numpy,xor}
-                        pHash optimization method: 'default' uses the standard Python implementation of ImageHash. 'numpy' Uses a locally patched NumPy implementation for pHash distance calculations without additional safety checks, for up to 3.5x faster. 'xor' Use XOR-based pHash
-                        distance calculation for up to 23.5x faster performance on 64-bit processors.
+  --phash-optimizer {default,numpy,xor,xor-rust}
+                        pHash optimization method: 'default' uses the standard Python implementation of ImageHash. 'numpy' Uses a locally patched NumPy implementation for pHash distance calculations without additional safety checks, for
+                        up to 3.5x faster. 'xor' Use XOR-based pHash distance calculation for up to 23.5x faster performance on 64-bit processors.
 ```
 
 ## export
 ```bash
-usage: datasetforge export [-h] --input INPUT [INPUT ...] --output OUTPUT [--threads THREADS] [--no-recursive] [--rename] [--rename-sha256] [--output-format OUTPUT_FORMAT]
+usage: datasetforge export [-h] --input INPUT [INPUT ...] --output OUTPUT [--threads THREADS] [--no-recursive] [--keep-tree] [--rename {unique,sha256}] [--output-format OUTPUT_FORMAT] [--max-resolution MAX_RESOLUTION]
 
 options:
   -h, --help            show this help message and exit
@@ -171,10 +177,14 @@ options:
   --output OUTPUT       Foler ouput.
   --threads THREADS     Num of threads.
   --no-recursive        Do not scan subdirectories recursively
-  --rename              Rename exported files using unique filenames instead of preserving the original source filenames.
-  --rename-sha256       Rename exported files using their SHA-256 hash instead of preserving the original source filenames.
+  --keep-tree           Preserve the source directory hierarchy
+  --rename {unique,sha256}
+                        file naming method: 'unique' Rename exported files using unique filenames instead of preserving the original source filenames.'sha256' Rename exported files using their SHA-256 hash instead of preserving the original source
+                        filenames.
   --output-format OUTPUT_FORMAT
                         Specify the output format (jpg, jpeg, png...).
+  --max-resolution MAX_RESOLUTION
+                        Maximum image pixel area squared. Images exceeding this limit are proportionally resized.
 ```
 
 ## cache - info
